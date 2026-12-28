@@ -8,7 +8,7 @@ import java.util.Queue
 @Suppress("UNCHECKED_CAST")
 open class SetSizeQueue<E : Any>(
     capacity: Int
-) : Queue<E> {
+) : Queue<E>, List<E> {
     @JvmField
     val array = arrayOfNulls<Any?>(capacity)
     var head = 0
@@ -93,7 +93,11 @@ open class SetSizeQueue<E : Any>(
     }
 
     override fun iterator() = object : MutableIterator<E> {
-        private var index = 0
+        var index = 0
+
+        override fun remove() {
+            throw UnsupportedOperationException()
+        }
 
         override fun hasNext() = index < size
 
@@ -102,11 +106,7 @@ open class SetSizeQueue<E : Any>(
                 throw NoSuchElementException()
             }
 
-            return array[(head + index++) % array.size] as E
-        }
-
-        override fun remove() {
-            throw UnsupportedOperationException()
+            return get(index++)
         }
     }
 
@@ -123,4 +123,48 @@ open class SetSizeQueue<E : Any>(
     override fun contains(element: E) = any { it == element }
 
     override fun containsAll(elements: Collection<E>) = elements.all { contains(it) }
+
+    override fun get(index: Int) = array[(head + index) % array.size] as E
+
+    override fun indexOf(element: E) = iterator().asSequence().indexOf(element)
+
+    override fun lastIndexOf(element: E) = iterator().asSequence().lastIndexOf(element)
+
+    override fun listIterator() = listIterator(0)
+
+    override fun listIterator(index: Int) = object : ListIterator<E> {
+        var pos = index
+
+        init {
+            require(pos in 0..size)
+        }
+
+        override fun hasNext() = pos < size
+
+        override fun hasPrevious() = pos > 0
+
+        override fun next(): E {
+            if (!hasNext()) {
+                throw NoSuchElementException()
+            }
+
+            return get(pos++)
+        }
+
+        override fun nextIndex() = pos
+
+        override fun previous(): E {
+            if (!hasPrevious()) {
+                throw NoSuchElementException()
+            }
+
+            return get(pos++)
+        }
+
+        override fun previousIndex() = pos - 1
+    }
+
+    override fun subList(fromIndex: Int, toIndex: Int): List<E> {
+        throw UnsupportedOperationException()
+    }
 }

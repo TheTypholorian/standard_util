@@ -48,6 +48,19 @@ open class SetSizeQueue<E : Any>(
         return element
     }
 
+    fun removeLast(): E {
+        if (isEmpty()) {
+            throw NoSuchElementException()
+        }
+
+        val index = (head + size - 1) % array.size
+        val element = array[index] as E
+        array[index] = null
+        size--
+
+        return element
+    }
+
     override fun remove(element: E): Boolean {
         throw UnsupportedOperationException()
     }

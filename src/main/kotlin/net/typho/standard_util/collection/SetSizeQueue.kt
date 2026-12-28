@@ -41,21 +41,7 @@ open class SetSizeQueue<E : Any>(
         }
 
         val element = array[head] as E
-        array[head] = null
         head = (head + 1) % array.size
-        size--
-
-        return element
-    }
-
-    fun removeLast(): E {
-        if (isEmpty()) {
-            throw NoSuchElementException()
-        }
-
-        val index = (head + size - 1) % array.size
-        val element = array[index] as E
-        array[index] = null
         size--
 
         return element
@@ -65,13 +51,28 @@ open class SetSizeQueue<E : Any>(
         throw UnsupportedOperationException()
     }
 
+    fun removeLast(): E {
+        if (isEmpty()) {
+            throw NoSuchElementException()
+        }
+
+        val index = (head + size - 1) % array.size
+        val element = array[index] as E
+        size--
+
+        return element
+    }
+
+    fun removeLast(count: Int) {
+        size -= count
+    }
+
     override fun poll(): E? {
         if (isEmpty()) {
             return null
         }
 
         val element = array[head] as E
-        array[head] = null
         head = (head + 1) % array.size
         size--
 
@@ -100,7 +101,6 @@ open class SetSizeQueue<E : Any>(
     }
 
     override fun clear() {
-        array.fill(null)
         head = 0
         size = 0
     }

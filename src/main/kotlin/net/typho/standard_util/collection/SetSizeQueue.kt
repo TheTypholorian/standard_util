@@ -48,7 +48,7 @@ open class SetSizeQueue<E : Any>(
         return element
     }
 
-    override fun remove(element: E?): Boolean {
+    override fun remove(element: E): Boolean {
         throw UnsupportedOperationException()
     }
 
@@ -110,11 +110,11 @@ open class SetSizeQueue<E : Any>(
         }
     }
 
-    override fun removeAll(elements: Collection<E?>): Boolean {
+    override fun removeAll(elements: Collection<E>): Boolean {
         throw UnsupportedOperationException()
     }
 
-    override fun retainAll(elements: Collection<E?>): Boolean {
+    override fun retainAll(elements: Collection<E>): Boolean {
         throw UnsupportedOperationException()
     }
 

@@ -1,7 +1,15 @@
+@file:Suppress("NOTHING_TO_INLINE")
+
 package net.typho.standard_util.collection
 
 import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.contract
+
+inline fun <V> List<V>.parsingIterator() = ParsingIterator(this)
+
+inline fun <V> List<V>.parsingIterator(startIndex: Int, endIndex: Int) = ParsingIterator(this, startIndex until endIndex)
+
+inline fun <V> List<V>.parsingIterator(range: IntRange) = ParsingIterator(this, range)
 
 @OptIn(ExperimentalContracts::class)
 open class ParsingIterator<V> @JvmOverloads constructor(

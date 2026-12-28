@@ -21,12 +21,12 @@ abstract class GuiRect {
     open val size: GuiSize
         get() = GuiSize.Impl(width, height)
 
-    fun isEmpty() = width == 0 && height == 0
+    fun isEmpty() = width == 0 || height == 0
 
     operator fun contains(element: GuiPoint) = contains(element.x, element.y)
 
     fun contains(x: Int, y: Int): Boolean {
-        return x >= minX && x <= maxX && y >= minY && y <= maxY
+        return x >= minX && x < maxX && y >= minY && y < maxY
     }
 
     fun intersects(rect: GuiRect) = intersects(rect.minX, rect.minY, rect.maxX, rect.maxY)
@@ -56,12 +56,12 @@ abstract class GuiRect {
     fun intersection(rect: GuiRect) = intersection(rect.minX, rect.minY, rect.maxX, rect.maxY)
 
     fun intersection(minX: Int, minY: Int, maxX: Int, maxY: Int): GuiRect {
-        return MinMax(
-            if (this.minX < minX) minX else this.minX,
-            if (this.minY < minY) minY else this.minY,
-            if (this.maxX > maxX) maxX else this.maxX,
-            if (this.maxY > maxY) maxY else this.maxY
-        )
+        val minX = maxOf(this.minX, minX)
+        val minY = maxOf(this.minY, minY)
+        val maxX = maxOf(minX, minOf(this.maxX, maxX))
+        val maxY = maxOf(minY, minOf(this.maxY, maxY))
+
+        return MinMax(minX, minY, maxX, maxY)
     }
 
     fun union(rect: GuiRect) = union(rect.minX, rect.minY, rect.maxX, rect.maxY)

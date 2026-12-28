@@ -100,6 +100,26 @@ abstract class GuiRect {
         return this.minX == minX && this.minY == minY && this.maxX == maxX && this.maxY == maxY
     }
 
+    fun get(anchor: Anchor) = pos + anchor.get(size)
+
+    fun topLeft() = get(Anchor.TOP_LEFT)
+
+    fun topMiddle() = get(Anchor.TOP_MIDDLE)
+
+    fun topRight() = get(Anchor.TOP_RIGHT)
+
+    fun middleLeft() = get(Anchor.MIDDLE_LEFT)
+
+    fun middle() = get(Anchor.MIDDLE)
+
+    fun middleRight() = get(Anchor.MIDDLE_RIGHT)
+
+    fun bottomLeft() = get(Anchor.BOTTOM_LEFT)
+
+    fun bottomMiddle() = get(Anchor.BOTTOM_MIDDLE)
+
+    fun bottomRight() = get(Anchor.BOTTOM_RIGHT)
+
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other !is GuiRect) return false

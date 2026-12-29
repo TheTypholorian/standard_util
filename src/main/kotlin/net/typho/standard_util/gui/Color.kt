@@ -7,35 +7,35 @@ import java.nio.ByteBuffer
 abstract class Color {
     companion object {
         @JvmField
-        val white: Color = Cached(FromAWT(java.awt.Color.white))
+        val white: Color = Cached(java.awt.Color.white)
         @JvmField
-        val lightGray: Color = Cached(FromAWT(java.awt.Color.lightGray))
+        val lightGray: Color = Cached(java.awt.Color.lightGray)
         @JvmField
-        val gray: Color = Cached(FromAWT(java.awt.Color.gray))
+        val gray: Color = Cached(java.awt.Color.gray)
         @JvmField
-        val darkGray: Color = Cached(FromAWT(java.awt.Color.darkGray))
+        val darkGray: Color = Cached(java.awt.Color.darkGray)
         @JvmField
-        val black: Color = Cached(FromAWT(java.awt.Color.black))
+        val black: Color = Cached(java.awt.Color.black)
 
         @JvmField
-        val red: Color = Cached(FromAWT(java.awt.Color.red))
+        val red: Color = Cached(java.awt.Color.red)
         @JvmField
-        val orange: Color = Cached(FromAWT(java.awt.Color.orange))
+        val orange: Color = Cached(java.awt.Color.orange)
         @JvmField
-        val yellow: Color = Cached(FromAWT(java.awt.Color.yellow))
+        val yellow: Color = Cached(java.awt.Color.yellow)
         @JvmField
-        val green: Color = Cached(FromAWT(java.awt.Color.green))
+        val green: Color = Cached(java.awt.Color.green)
         @JvmField
-        val cyan: Color = Cached(FromAWT(java.awt.Color.cyan))
+        val cyan: Color = Cached(java.awt.Color.cyan)
         @JvmField
-        val blue: Color = Cached(FromAWT(java.awt.Color.blue))
+        val blue: Color = Cached(java.awt.Color.blue)
         @JvmField
-        val magenta: Color = Cached(FromAWT(java.awt.Color.magenta))
+        val magenta: Color = Cached(java.awt.Color.magenta)
         @JvmField
-        val pink: Color = Cached(FromAWT(java.awt.Color.pink))
+        val pink: Color = Cached(java.awt.Color.pink)
 
         @JvmField
-        val empty: Color = Cached(PackedRGBA(0))
+        val empty: Color = Cached(0, 0, 0, 0)
     }
 
     open val red: Int
@@ -291,6 +291,24 @@ abstract class Color {
             get() = ((packedBGR and 0xFF) shl 16) or (packedBGR and 0xFF00) or ((packedBGR ushr 16) and 0xFF)
     }
 
+    class IntRGB(
+        override var red: Int,
+        override var green: Int,
+        override var blue: Int
+    ) : Color() {
+        override val alpha: Int
+            get() = 255
+        override val alphaF: Float
+            get() = 1f
+
+        override fun putRGBA(buffer: ByteBuffer, index: Int) {
+            buffer.put(index, red.toByte())
+            buffer.put(index + 1, green.toByte())
+            buffer.put(index + 2, blue.toByte())
+            buffer.put(index + 3, 255.toByte())
+        }
+    }
+
     class IntRGBA(
         override var red: Int,
         override var green: Int,
@@ -305,10 +323,10 @@ abstract class Color {
         }
     }
 
-    class IntRGB(
-        override var red: Int,
-        override var green: Int,
-        override var blue: Int
+    class FloatRGB(
+        override var redF: Float,
+        override var greenF: Float,
+        override var blueF: Float
     ) : Color() {
         override val alpha: Int
             get() = 255
@@ -337,11 +355,15 @@ abstract class Color {
         }
     }
 
-    class FloatRGB(
-        override var redF: Float,
-        override var greenF: Float,
-        override var blueF: Float
+    class VecIntRGB(
+        override var vecRGB: Vector3ic
     ) : Color() {
+        override val red: Int
+            get() = vecRGB.x()
+        override val green: Int
+            get() = vecRGB.y()
+        override val blue: Int
+            get() = vecRGB.z()
         override val alpha: Int
             get() = 255
         override val alphaF: Float
@@ -375,15 +397,15 @@ abstract class Color {
         }
     }
 
-    class VecIntRGB(
-        override var vecRGB: Vector3ic
+    class VecFloatRGB(
+        override var vecRGBF: Vector3fc
     ) : Color() {
-        override val red: Int
-            get() = vecRGB.x()
-        override val green: Int
-            get() = vecRGB.y()
-        override val blue: Int
-            get() = vecRGB.z()
+        override val redF: Float
+            get() = vecRGBF.x()
+        override val greenF: Float
+            get() = vecRGBF.y()
+        override val blueF: Float
+            get() = vecRGBF.z()
         override val alpha: Int
             get() = 255
         override val alphaF: Float
@@ -417,31 +439,31 @@ abstract class Color {
         }
     }
 
-    class VecFloatRGB(
-        override var vecRGBF: Vector3fc
-    ) : Color() {
-        override val redF: Float
-            get() = vecRGBF.x()
-        override val greenF: Float
-            get() = vecRGBF.y()
-        override val blueF: Float
-            get() = vecRGBF.z()
-        override val alpha: Int
-            get() = 255
-        override val alphaF: Float
-            get() = 1f
-
-        override fun putRGBA(buffer: ByteBuffer, index: Int) {
-            buffer.put(index, red.toByte())
-            buffer.put(index + 1, green.toByte())
-            buffer.put(index + 2, blue.toByte())
-            buffer.put(index + 3, 255.toByte())
-        }
-    }
-
     class Cached(
         color: Color
     ) : Color() {
+        constructor(awt: java.awt.Color) : this(FromAWT(awt))
+
+        constructor(rgb: Int) : this(PackedRGB(rgb))
+
+        constructor(rgb: Int, hasAlpha: Boolean) : this(if (hasAlpha) PackedARGB(rgb) else PackedRGB(rgb))
+
+        constructor(red: Int, green: Int, blue: Int) : this(IntRGB(red, green, blue))
+
+        constructor(red: Int, green: Int, blue: Int, alpha: Int) : this(IntRGBA(red, green, blue, alpha))
+
+        constructor(red: Float, green: Float, blue: Float) : this(FloatRGB(red, green, blue))
+
+        constructor(red: Float, green: Float, blue: Float, alpha: Float) : this(FloatRGBA(red, green, blue, alpha))
+
+        constructor(rgb: Vector3ic) : this(VecIntRGB(rgb))
+
+        constructor(rgba: Vector4ic) : this(VecIntRGBA(rgba))
+
+        constructor(rgb: Vector3fc) : this(VecFloatRGB(rgb))
+
+        constructor(rgba: Vector4fc) : this(VecFloatRGBA(rgba))
+
         override val red = color.red
         override val green = color.green
         override val blue = color.blue

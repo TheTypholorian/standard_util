@@ -32,6 +32,14 @@ open class ParsingIterator<V> @JvmOverloads constructor(
         return list[index++]
     }
 
+    fun nextOrNull(): V? {
+        if (!hasNext()) {
+            return null
+        }
+
+        return list[index++]
+    }
+
     fun skip(amount: Int) {
         if ((index + amount) !in range) {
             throw NoSuchElementException()

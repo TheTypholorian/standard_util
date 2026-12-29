@@ -6,7 +6,7 @@ inline fun CharSequence.subView(startIndex: Int, endIndex: Int) = CharView(this,
 
 inline fun CharSequence.subView(range: IntRange) = CharView(this, range)
 
-class CharView(
+data class CharView(
     @JvmField
     val text: CharSequence,
     @JvmField
@@ -42,6 +42,20 @@ class CharView(
     fun subView(startIndex: Int, endIndex: Int) = subSequence(startIndex, endIndex)
 
     fun subView(range: IntRange) = subSequence(range)
+
+    fun matches(text: CharSequence): Boolean {
+        if (length != text.length) {
+            return false
+        }
+
+        repeat(text.length) {
+            if (text[it] != get(it)) {
+                return false
+            }
+        }
+
+        return true
+    }
 
     override fun toString(): String {
         return text.substring(range.first, range.last)

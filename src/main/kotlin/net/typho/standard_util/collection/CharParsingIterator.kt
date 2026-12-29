@@ -37,6 +37,14 @@ open class CharParsingIterator @JvmOverloads constructor(
         return text[index++]
     }
 
+    fun nextOrNull(): Char? {
+        if (!hasNext()) {
+            return null
+        }
+
+        return text[index++]
+    }
+
     fun skip(amount: Int) {
         if ((index + amount) !in range) {
             throw NoSuchElementException()

@@ -94,6 +94,72 @@ open class ParsingIterator<V> @JvmOverloads constructor(
 
     operator fun get(index: Int) = list[index]
 
+    fun <R : Any> takeUntilNull(function: (index: Int, value: V) -> R?): List<R>? {
+        contract {
+            callsInPlace(function)
+        }
+
+        val list = mutableListOf<R>()
+        var i = 0
+
+        while (index in range) {
+            val value = function(i++, next()) ?: break
+            list.add(value)
+        }
+
+        return null
+    }
+
+    fun <R : Any> takeUntilNullOrEnd(function: (index: Int, value: V) -> R?): List<R> {
+        contract {
+            callsInPlace(function)
+        }
+
+        val list = mutableListOf<R>()
+        var i = 0
+
+        while (index in range) {
+            val value = function(i++, next()) ?: break
+            list.add(value)
+        }
+
+        return list
+    }
+
+    fun <R : Any> peekUntilNull(function: (index: Int, value: V) -> R?): List<R>? {
+        contract {
+            callsInPlace(function)
+        }
+
+        val list = mutableListOf<R>()
+        var i = 0
+
+        while (index in range) {
+            val value = function(i++, peek()) ?: break
+            list.add(value)
+            next()
+        }
+
+        return null
+    }
+
+    fun <R : Any> peekUntilNullOrEnd(function: (index: Int, value: V) -> R?): List<R> {
+        contract {
+            callsInPlace(function)
+        }
+
+        val list = mutableListOf<R>()
+        var i = 0
+
+        while (index in range) {
+            val value = function(i++, peek()) ?: break
+            list.add(value)
+            next()
+        }
+
+        return list
+    }
+
     fun nextUntil(predicate: (index: Int, value: V) -> Boolean): List<V>? {
         contract {
             callsInPlace(predicate)
@@ -217,6 +283,14 @@ open class ParsingIterator<V> @JvmOverloads constructor(
 
         return skipped
     }
+
+    fun <R : Any> takeUntilNull(function: (value: V) -> R?) = takeUntilNull { index, value -> function(value) }
+
+    fun <R : Any> takeUntilNullOrEnd(function: (value: V) -> R?) = takeUntilNullOrEnd { index, value -> function(value) }
+
+    fun <R : Any> peekUntilNull(function: (value: V) -> R?) = peekUntilNull { index, value -> function(value) }
+
+    fun <R : Any> peekUntilNullOrEnd(function: (value: V) -> R?) = peekUntilNullOrEnd { index, value -> function(value) }
 
     fun nextUntil(predicate: (value: V) -> Boolean) = nextUntil { index, value -> predicate(value) }
 

@@ -43,6 +43,20 @@ abstract class ParsingIterator<V, C>(
 
         override fun fork(range: IntRange, index: Int) = ListFork(this, range, index)
 
+        override fun currentMatches(values: List<V>): Boolean {
+            if ((index + values.size) !in range) {
+                return false
+            }
+
+            repeat(values.size) { i ->
+                if (get(index + i) != values[i]) {
+                    return false
+                }
+            }
+
+            return true
+        }
+
         open class ListFork<V>(
             @JvmField
             val parent: ParsingIterator<V, List<V>>,
@@ -54,6 +68,20 @@ abstract class ParsingIterator<V, C>(
             override fun getRange(range: IntRange) = parent.getRange(range)
 
             override fun fork(range: IntRange, index: Int) = ListFork(this, range, index)
+
+            override fun currentMatches(values: List<V>): Boolean {
+                if ((index + values.size) !in range) {
+                    return false
+                }
+
+                repeat(values.size) { i ->
+                    if (get(index + i) != values[i]) {
+                        return false
+                    }
+                }
+
+                return true
+            }
 
             override fun merge(): ParsingIterator<V, List<V>> {
                 parent.index = index
@@ -74,6 +102,20 @@ abstract class ParsingIterator<V, C>(
 
         override fun fork(range: IntRange, index: Int) = ArrayFork(this, range, index)
 
+        override fun currentMatches(values: Array<V>): Boolean {
+            if ((index + values.size) !in range) {
+                return false
+            }
+
+            repeat(values.size) { i ->
+                if (get(index + i) != values[i]) {
+                    return false
+                }
+            }
+
+            return true
+        }
+
         open class ArrayFork<V>(
             @JvmField
             val parent: ParsingIterator<V, Array<V>>,
@@ -85,6 +127,20 @@ abstract class ParsingIterator<V, C>(
             override fun getRange(range: IntRange) = parent.getRange(range)
 
             override fun fork(range: IntRange, index: Int) = ArrayFork(this, range, index)
+
+            override fun currentMatches(values: Array<V>): Boolean {
+                if ((index + values.size) !in range) {
+                    return false
+                }
+
+                repeat(values.size) { i ->
+                    if (get(index + i) != values[i]) {
+                        return false
+                    }
+                }
+
+                return true
+            }
 
             override fun merge(): ParsingIterator<V, Array<V>> {
                 parent.index = index
@@ -105,6 +161,20 @@ abstract class ParsingIterator<V, C>(
 
         override fun fork(range: IntRange, index: Int) = CharFork(this, range, index)
 
+        override fun currentMatches(values: CharSequence): Boolean {
+            if ((index + values.length) !in range) {
+                return false
+            }
+
+            repeat(values.length) { i ->
+                if (get(index + i) != values[i]) {
+                    return false
+                }
+            }
+
+            return true
+        }
+
         open class CharFork(
             @JvmField
             val parent: ParsingIterator<Char, CharSequence>,
@@ -116,6 +186,20 @@ abstract class ParsingIterator<V, C>(
             override fun getRange(range: IntRange) = parent.getRange(range)
 
             override fun fork(range: IntRange, index: Int) = CharFork(this, range, index)
+
+            override fun currentMatches(values: CharSequence): Boolean {
+                if ((index + values.length) !in range) {
+                    return false
+                }
+
+                repeat(values.length) { i ->
+                    if (get(index + i) != values[i]) {
+                        return false
+                    }
+                }
+
+                return true
+            }
 
             override fun merge(): ParsingIterator<Char, CharSequence> {
                 parent.index = index
@@ -168,19 +252,7 @@ abstract class ParsingIterator<V, C>(
         return get(index)
     }
 
-    fun currentMatches(list: List<V>): Boolean {
-        if ((index + list.size) !in range) {
-            return false
-        }
-
-        repeat(list.size) { i ->
-            if (get(index + i) != list[i]) {
-                return false
-            }
-        }
-
-        return true
-    }
+    abstract fun currentMatches(values: C): Boolean
 
     override fun nextIndex() = index
 

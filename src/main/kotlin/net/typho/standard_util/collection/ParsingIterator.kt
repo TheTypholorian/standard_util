@@ -2,24 +2,128 @@
 
 package net.typho.standard_util.collection
 
+import net.typho.standard_util.string.subView
 import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.contract
 
-inline fun <V> List<V>.parsingIterator() = ParsingIterator(this)
+inline fun <V> List<V>.parsingIterator() = ParsingIterator.OfList(this)
 
-inline fun <V> List<V>.parsingIterator(startIndex: Int, endIndex: Int) = ParsingIterator(this, startIndex until endIndex)
+inline fun <V> List<V>.parsingIterator(startIndex: Int, endIndex: Int) = ParsingIterator.OfList(this, startIndex until endIndex)
 
-inline fun <V> List<V>.parsingIterator(range: IntRange) = ParsingIterator(this, range)
+inline fun <V> List<V>.parsingIterator(range: IntRange) = ParsingIterator.OfList(this, range)
+
+inline fun <V> Array<V>.parsingIterator() = ParsingIterator.OfArray(this)
+
+inline fun <V> Array<V>.parsingIterator(startIndex: Int, endIndex: Int) = ParsingIterator.OfArray(this, startIndex until endIndex)
+
+inline fun <V> Array<V>.parsingIterator(range: IntRange) = ParsingIterator.OfArray(this, range)
+
+inline fun CharSequence.parsingIterator() = ParsingIterator.OfChars(this)
+
+inline fun CharSequence.parsingIterator(startIndex: Int, endIndex: Int) = ParsingIterator.OfChars(this, startIndex until endIndex)
+
+inline fun CharSequence.parsingIterator(range: IntRange) = ParsingIterator.OfChars(this, range)
 
 @OptIn(ExperimentalContracts::class)
-open class ParsingIterator<V> @JvmOverloads constructor(
+abstract class ParsingIterator<V, C>(
     @JvmField
-    val list: List<V>,
+    val range: IntRange,
     @JvmField
-    val range: IntRange = list.indices,
-    @JvmField
-    var index: Int = range.first
+    var index: Int
 ) : ListIterator<V> {
+    open class OfList<V> @JvmOverloads constructor(
+        @JvmField
+        val list: List<V>,
+        range: IntRange = list.indices,
+        index: Int = range.first
+    ) : ParsingIterator<V, List<V>>(range, index) {
+        override fun get(index: Int) = list[index]
+
+        override fun getRange(range: IntRange) = list.subList(range.first, range.last - 1)
+
+        override fun fork(range: IntRange, index: Int) = ListFork(this, range, index)
+
+        open class ListFork<V>(
+            @JvmField
+            val parent: ParsingIterator<V, List<V>>,
+            range: IntRange,
+            index: Int
+        ) : Fork<V, List<V>>(range, index) {
+            override fun get(index: Int) = parent[index]
+
+            override fun getRange(range: IntRange) = parent.getRange(range)
+
+            override fun fork(range: IntRange, index: Int) = ListFork(this, range, index)
+
+            override fun merge(): ParsingIterator<V, List<V>> {
+                parent.index = index
+                return parent
+            }
+        }
+    }
+
+    open class OfArray<V> @JvmOverloads constructor(
+        @JvmField
+        val array: Array<V>,
+        range: IntRange = array.indices,
+        index: Int = range.first
+    ) : ParsingIterator<V, Array<V>>(range, index) {
+        override fun get(index: Int) = array[index]
+
+        override fun getRange(range: IntRange) = array.copyOfRange(range.first, range.last - 1)
+
+        override fun fork(range: IntRange, index: Int) = ArrayFork(this, range, index)
+
+        open class ArrayFork<V>(
+            @JvmField
+            val parent: ParsingIterator<V, Array<V>>,
+            range: IntRange,
+            index: Int
+        ) : Fork<V, Array<V>>(range, index) {
+            override fun get(index: Int) = parent[index]
+
+            override fun getRange(range: IntRange) = parent.getRange(range)
+
+            override fun fork(range: IntRange, index: Int) = ArrayFork(this, range, index)
+
+            override fun merge(): ParsingIterator<V, Array<V>> {
+                parent.index = index
+                return parent
+            }
+        }
+    }
+
+    open class OfChars @JvmOverloads constructor(
+        @JvmField
+        val text: CharSequence,
+        range: IntRange = text.indices,
+        index: Int = range.first
+    ) : ParsingIterator<Char, CharSequence>(range, index) {
+        override fun get(index: Int) = text[index]
+
+        override fun getRange(range: IntRange) = text.subView(range)
+
+        override fun fork(range: IntRange, index: Int) = CharFork(this, range, index)
+
+        open class CharFork(
+            @JvmField
+            val parent: ParsingIterator<Char, CharSequence>,
+            range: IntRange,
+            index: Int
+        ) : Fork<Char, CharSequence>(range, index) {
+            override fun get(index: Int) = parent[index]
+
+            override fun getRange(range: IntRange) = parent.getRange(range)
+
+            override fun fork(range: IntRange, index: Int) = CharFork(this, range, index)
+
+            override fun merge(): ParsingIterator<Char, CharSequence> {
+                parent.index = index
+                return parent
+            }
+        }
+    }
+
     override fun hasNext() = index in range
 
     override fun hasPrevious() = index in range
@@ -29,7 +133,7 @@ open class ParsingIterator<V> @JvmOverloads constructor(
             throw NoSuchElementException()
         }
 
-        return list[index++]
+        return get(index++)
     }
 
     fun nextOrNull(): V? {
@@ -37,7 +141,7 @@ open class ParsingIterator<V> @JvmOverloads constructor(
             return null
         }
 
-        return list[index++]
+        return get(index++)
     }
 
     fun skip(amount: Int) {
@@ -53,7 +157,7 @@ open class ParsingIterator<V> @JvmOverloads constructor(
             throw NoSuchElementException()
         }
 
-        return list[index]
+        return get(index)
     }
 
     fun peekOrNull(): V? {
@@ -61,7 +165,7 @@ open class ParsingIterator<V> @JvmOverloads constructor(
             return null
         }
 
-        return list[index]
+        return get(index)
     }
 
     fun currentMatches(list: List<V>): Boolean {
@@ -70,15 +174,13 @@ open class ParsingIterator<V> @JvmOverloads constructor(
         }
 
         repeat(list.size) { i ->
-            if (this.list[index + i] != list[i]) {
+            if (get(index + i) != list[i]) {
                 return false
             }
         }
 
         return true
     }
-
-    fun indexOfNext(value: V) = list.subList(index, list.size).indexOf(value)
 
     override fun nextIndex() = index
 
@@ -87,12 +189,14 @@ open class ParsingIterator<V> @JvmOverloads constructor(
             throw NoSuchElementException()
         }
 
-        return list[index--]
+        return get(index--)
     }
 
     override fun previousIndex() = index - 1
 
-    operator fun get(index: Int) = list[index]
+    abstract operator fun get(index: Int): V
+
+    abstract fun getRange(range: IntRange): C
 
     fun <R : Any> takeUntilNull(function: (index: Int, value: V) -> R?): List<R>? {
         contract {
@@ -103,7 +207,7 @@ open class ParsingIterator<V> @JvmOverloads constructor(
         var i = 0
 
         while (index in range) {
-            val value = function(i++, next()) ?: break
+            val value = function(i++, next()) ?: return list
             list.add(value)
         }
 
@@ -135,7 +239,7 @@ open class ParsingIterator<V> @JvmOverloads constructor(
         var i = 0
 
         while (index in range) {
-            val value = function(i++, peek()) ?: break
+            val value = function(i++, peek()) ?: return list
             list.add(value)
             next()
         }
@@ -160,7 +264,7 @@ open class ParsingIterator<V> @JvmOverloads constructor(
         return list
     }
 
-    fun nextUntil(predicate: (index: Int, value: V) -> Boolean): List<V>? {
+    fun nextUntil(predicate: (index: Int, value: V) -> Boolean): C? {
         contract {
             callsInPlace(predicate)
         }
@@ -172,14 +276,14 @@ open class ParsingIterator<V> @JvmOverloads constructor(
             val value = next()
 
             if (predicate(i++, value)) {
-                return list.subList(start, index - 1)
+                return getRange(start..index)
             }
         }
 
         return null
     }
 
-    fun nextUntilOrEnd(predicate: (index: Int, value: V) -> Boolean): List<V> {
+    fun nextUntilOrEnd(predicate: (index: Int, value: V) -> Boolean): C {
         contract {
             callsInPlace(predicate)
         }
@@ -191,14 +295,14 @@ open class ParsingIterator<V> @JvmOverloads constructor(
             val value = next()
 
             if (predicate(i++, value)) {
-                return list.subList(start, index - 1)
+                break
             }
         }
 
-        return list.subList(start, index)
+        return getRange(start..index)
     }
 
-    fun takeUntil(predicate: (index: Int, value: V) -> Boolean): List<V>? {
+    fun takeUntil(predicate: (index: Int, value: V) -> Boolean): C? {
         contract {
             callsInPlace(predicate)
         }
@@ -210,7 +314,7 @@ open class ParsingIterator<V> @JvmOverloads constructor(
             val value = peek()
 
             if (predicate(i++, value)) {
-                return list.subList(start, index)
+                return getRange(start..index)
             }
 
             next()
@@ -219,7 +323,7 @@ open class ParsingIterator<V> @JvmOverloads constructor(
         return null
     }
 
-    fun takeUntilOrEnd(predicate: (index: Int, value: V) -> Boolean): List<V> {
+    fun takeUntilOrEnd(predicate: (index: Int, value: V) -> Boolean): C {
         contract {
             callsInPlace(predicate)
         }
@@ -237,7 +341,7 @@ open class ParsingIterator<V> @JvmOverloads constructor(
             next()
         }
 
-        return list.subList(start, index)
+        return getRange(start..index)
     }
 
     fun skipUntil(predicate: (index: Int, value: V) -> Boolean): Int? {
@@ -304,22 +408,22 @@ open class ParsingIterator<V> @JvmOverloads constructor(
 
     fun skipUntilOrEnd(predicate: (value: V) -> Boolean) = skipUntilOrEnd { index, value -> predicate(value) }
 
-    @JvmOverloads
-    fun fork(range: IntRange = this.range, index: Int = this.index) = Child(list, range, index)
+    fun fork() = fork(range, index)
+
+    fun fork(range: IntRange) = fork(range, index)
+
+    fun fork(index: Int) = fork(range, index)
+
+    abstract fun fork(range: IntRange, index: Int): Fork<V, C>
 
     override fun toString(): String {
-        return "ParsingIterator(index=$index, range=$range)"
+        return "ParsingIterator(index=${index}, range=$range)"
     }
 
-    open inner class Child @JvmOverloads constructor(
-        input: List<V>,
-        range: IntRange = input.indices,
-        index: Int = range.first
-    ) : ParsingIterator<V>(input, range, index) {
-        fun merge(): ParsingIterator<V> {
-            val parent = this@ParsingIterator
-            parent.index = index
-            return parent
-        }
+    abstract class Fork<V, C>(
+        range: IntRange,
+        index: Int
+    ) : ParsingIterator<V, C>(range, index) {
+        abstract fun merge(): ParsingIterator<V, C>
     }
 }
